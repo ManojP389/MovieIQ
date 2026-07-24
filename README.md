@@ -320,7 +320,7 @@ Bachelor of Technology (Computer Science & Engineering)
 
 GitHub: https://github.com/ManojP389
 
-LinkedIn: *(Add your LinkedIn profile URL)*
+LinkedIn: *(https://www.linkedin.com/in/manojjp/)*
 
 ---
 
