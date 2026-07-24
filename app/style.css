@@ -1,0 +1,11 @@
+.block-container{
+    padding-top:2rem;
+}
+
+div[data-testid="metric-container"]{
+    background:#F7F9FC;
+    padding:20px;
+    border-radius:15px;
+    border:1px solid #D3D3D3;
+    box-shadow:0px 2px 8px rgba(0,0,0,0.1);
+}
