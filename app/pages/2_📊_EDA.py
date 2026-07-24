@@ -1,117 +1,25 @@
-# import streamlit as st
-# import pandas as pd
-# import plotly.express as px
-# from pathlib import Path
-
-# st.set_page_config(layout="wide")
-
-# BASE_DIR = Path(__file__).resolve().parent.parent.parent
-# DATA_PATH = BASE_DIR / "data" / "movies.csv"
-
-# df = pd.read_csv(DATA_PATH)
-
-# st.title("📊 Exploratory Data Analysis")
-# st.markdown("Interactive exploration of the MovieIQ dataset")
-
-# st.divider()
-
-# st.sidebar.header("Filters")
-
-# genre = st.sidebar.selectbox(
-#     "Genre",
-#     ["All"] + sorted(df["genre"].unique().tolist())
-# )
-
-# vote = st.sidebar.slider(
-#     "Minimum Vote Average",
-#     0.0,
-#     10.0,
-#     0.0
-# )
-
-
-# filtered = df.copy()
-
-# if genre != "All":
-#     filtered = filtered[filtered["genre"] == genre]
-
-# filtered = filtered[
-#     filtered["vote_average"] >= vote
-# ]
-
-# fig = px.scatter(
-#     filtered,
-#     x="budget",
-#     y="revenue",
-#     color="success",
-#     hover_data=["genre"],
-#     title="Budget vs Revenue"
-# )
-
-# st.plotly_chart(fig, use_container_width=True)
-
-
-# genre_count = (
-#     filtered["genre"]
-#     .value_counts()
-#     .reset_index()
-# )
-
-# genre_count.columns = ["Genre","Count"]
-
-# fig = px.bar(
-#     genre_count,
-#     x="Genre",
-#     y="Count",
-#     title="Genre Distribution"
-# )
-
-# st.plotly_chart(fig, use_container_width=True)
-
-
-# fig = px.pie(
-#     filtered,
-#     names="success",
-#     title="Movie Success Distribution"
-# )
-
-# st.plotly_chart(fig, use_container_width=True)
-
-
-# corr = filtered[
-#     [
-#         "budget",
-#         "revenue",
-#         "popularity",
-#         "runtime",
-#         "vote_average",
-#         "success"
-#     ]
-# ].corr()
-
-# fig = px.imshow(
-#     corr,
-#     text_auto=True,
-#     color_continuous_scale="RdBu_r",
-#     title="Correlation Heatmap"
-# )
-
-# st.plotly_chart(fig, use_container_width=True)
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 from pathlib import Path
 import ast
 
-st.set_page_config(page_title="EDA Dashboard", layout="wide")
+st.set_page_config(
+    page_title="EDA Dashboard",
+    layout="wide"
+)
 
+# -------------------------------
+# Load Dataset
+# -------------------------------
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_PATH = BASE_DIR / "data" / "movies.csv"
 
 df = pd.read_csv(DATA_PATH)
 
-# ---------- Preprocessing ----------
+# -------------------------------
+# Data Preprocessing
+# -------------------------------
 if "genre" not in df.columns:
 
     def extract_genre(x):
@@ -123,17 +31,22 @@ if "genre" not in df.columns:
 if "success" not in df.columns:
     df["success"] = (df["revenue"] > df["budget"]).astype(int)
 
-# ---------- Title ----------
+# -------------------------------
+# Page Title
+# -------------------------------
 st.title("📊 Exploratory Data Analysis Dashboard")
-st.markdown("Analyze movie trends using interactive charts.")
+st.markdown("Analyze movie trends using interactive visualizations.")
 
 st.divider()
 
+# -------------------------------
+# Sidebar Filters
+# -------------------------------
 st.sidebar.header("Filters")
 
 selected_genre = st.sidebar.selectbox(
     "Genre",
-    ["All"] + sorted(df["genre"].unique().tolist())
+    ["All"] + sorted(df["genre"].unique())
 )
 
 vote_filter = st.sidebar.slider(
@@ -150,6 +63,9 @@ runtime_filter = st.sidebar.slider(
     int(df["runtime"].max())
 )
 
+# -------------------------------
+# Apply Filters
+# -------------------------------
 filtered = df.copy()
 
 if selected_genre != "All":
@@ -165,61 +81,55 @@ filtered = filtered[
     filtered["runtime"] <= runtime_filter
 ]
 
+# -------------------------------
+# KPI Cards
+# -------------------------------
 c1, c2, c3 = st.columns(3)
 
 c1.metric(
-    "Movies",
+    "🎬 Movies",
     len(filtered)
 )
 
 c2.metric(
-    "Average Revenue",
+    "💰 Average Revenue",
     f"${filtered['revenue'].mean():,.0f}"
 )
 
 c3.metric(
-    "Average Budget",
+    "💵 Average Budget",
     f"${filtered['budget'].mean():,.0f}"
 )
 
-fig = px.scatter(
+st.divider()
+
+# -------------------------------
+# Scatter Plot
+# -------------------------------
+scatter_fig = px.scatter(
     filtered,
     x="budget",
     y="revenue",
-    # color="success",
     color=filtered["success"].replace({
-    1:"Successful",
-    0:"Failure"
-}),
-    hover_name="genre",
+        1: "Successful",
+        0: "Failure"
+    }),
+    hover_data=[
+        "genre",
+        "runtime",
+        "vote_average"
+    ],
     title="Budget vs Revenue"
 )
 
-fig = px.scatter(
-
-    filtered,
-
-    x="budget",
-
-    y="revenue",
-
-    hover_data=[
-        "runtime",
-        "vote_average",
-        "genre"
-    ],
-
-    color=filtered["success"].replace({
-        1:"Successful",
-        0:"Failure"
-    })
-)
-
 st.plotly_chart(
-    fig,
+    scatter_fig,
     use_container_width=True
 )
 
+# -------------------------------
+# Genre & Success Charts
+# -------------------------------
 left, right = st.columns(2)
 
 genre_df = (
@@ -228,39 +138,40 @@ genre_df = (
     .reset_index()
 )
 
-genre_df.columns = ["Genre", "Movies"]
+genre_df.columns = [
+    "Genre",
+    "Movies"
+]
 
-fig = px.bar(
+genre_fig = px.bar(
     genre_df,
     x="Genre",
     y="Movies",
-    title="Genre Distribution"
+    title="Genre Distribution",
+    color="Movies"
 )
 
 left.plotly_chart(
-    fig,
+    genre_fig,
     use_container_width=True
 )
-
-# fig = px.pie(
-#     filtered,
-#     names="success",
-#     title="Movie Success Distribution"
-# )
 
 success_df = (
     filtered["success"]
     .replace({
-        1:"Successful",
-        0:"Failure"
+        1: "Successful",
+        0: "Failure"
     })
     .value_counts()
     .reset_index()
 )
 
-success_df.columns = ["Status","Movies"]
+success_df.columns = [
+    "Status",
+    "Movies"
+]
 
-fig = px.pie(
+success_fig = px.pie(
     success_df,
     names="Status",
     values="Movies",
@@ -268,16 +179,14 @@ fig = px.pie(
     title="Movie Success Distribution"
 )
 
-st.plotly_chart(
-    fig,
-    use_container_width=True
-)
-
 right.plotly_chart(
-    fig,
+    success_fig,
     use_container_width=True
 )
 
+# -------------------------------
+# Correlation Heatmap
+# -------------------------------
 corr = filtered[
     [
         "budget",
@@ -289,18 +198,38 @@ corr = filtered[
     ]
 ].corr()
 
-# fig = px.imshow(
-#     corr,
-#     text_auto=True,
-#     color_continuous_scale="RdBu_r",
-#     title="Correlation Heatmap"
-# )
-fig.update_layout(
+heatmap_fig = px.imshow(
+    corr,
+    text_auto=True,
+    color_continuous_scale="RdBu_r",
+    title="Correlation Heatmap"
+)
+
+heatmap_fig.update_layout(
     height=650,
     title_x=0.5
 )
 
 st.plotly_chart(
-    fig,
+    heatmap_fig,
     use_container_width=True
 )
+
+# -------------------------------
+# Key Insights
+# -------------------------------
+st.divider()
+
+st.subheader("📌 Key Insights")
+
+st.info("""
+• Higher-budget movies generally generate higher revenue.
+
+• Successful movies tend to have better popularity scores.
+
+• Revenue has the strongest positive correlation with budget.
+
+• Vote Average has a weak correlation with movie success.
+
+• Interactive filters allow exploration by genre, runtime, and vote average.
+""")
